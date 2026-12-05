@@ -72,7 +72,7 @@ final class AndroidHost implements PcLinkSession.Host, DisplayComposer.Stats {
             }
             if (chosen == null && !list.isEmpty()) chosen = list.get(0);
             if (chosen == null) {
-                note("Leitura da musica: nenhum player ativo (" + list.size() + " sessoes).");
+                note(L.t("Leitura da musica: nenhum player ativo (", "Song reading: no active player (") + list.size() + L.t(" sessoes).", " sessions)."));
                 return Media.NONE;
             }
             MediaMetadata md = chosen.getMetadata();
@@ -99,15 +99,15 @@ final class AndroidHost implements PcLinkSession.Host, DisplayComposer.Stats {
             if ((artist == null || artist.isEmpty()) && md != null) artist = md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
             String album = md == null ? "" : md.getString(MediaMetadata.METADATA_KEY_ALBUM);
             if ((title == null || title.isEmpty()) && md != null) title = md.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            note("Leitura da musica: " + chosen.getPackageName() + " (" + state + ")"
-                + (title == null || title.isEmpty() ? " sem titulo" : ""));
+            note(L.t("Leitura da musica: ", "Song reading: ") + chosen.getPackageName() + " (" + state + ")"
+                + (title == null || title.isEmpty() ? L.t(" sem titulo", " no title") : ""));
             return new Media(title, artist, album, state, position);
         } catch (SecurityException e) {
             LogBook.needsMediaAccess = true;
-            note("Leitura da musica: sem permissao (" + e.getMessage() + ").");
+            note(L.t("Leitura da musica: sem permissao (", "Song reading: no permission (") + e.getMessage() + ").");
             return Media.NONE;
         } catch (Exception e) {
-            note("Leitura da musica falhou: " + e);
+            note(L.t("Leitura da musica falhou: ", "Song reading failed: ") + e);
             return Media.NONE;
         }
     }
@@ -244,15 +244,15 @@ final class AndroidHost implements PcLinkSession.Host, DisplayComposer.Stats {
     boolean checkOutput() {
         if (Build.VERSION.SDK_INT < 23) {
             LogBook.soundOutput = false;
-            LogBook.soundText = "Android antigo: use \"Testar som\" para conferir.";
+            LogBook.soundText = L.t("Android antigo: use \"Testar som\" para conferir.", "Old Android: use \"Test sound\" to check.");
             LogBook.changed();
             return false;
         }
         AudioDeviceInfo usb = usbOutput();
         LogBook.soundOutput = usb != null;
         LogBook.soundText = usb != null
-            ? "O som sai pelo radio (" + usb.getProductName() + ")."
-            : "O Android ainda nao reconheceu o radio como saida de som.";
+            ? L.t("O som sai pelo radio (", "Sound goes to the stereo (") + usb.getProductName() + ")."
+            : L.t("O Android ainda nao reconheceu o radio como saida de som.", "Android has not recognized the stereo as a sound output yet.");
         LogBook.changed();
         return usb != null;
     }
@@ -289,7 +289,7 @@ final class AndroidHost implements PcLinkSession.Host, DisplayComposer.Stats {
             SystemClock.sleep(400);
             if (Build.VERSION.SDK_INT >= 24) {
                 AudioDeviceInfo routed = track.getRoutedDevice();
-                LogBook.line("Som de teste tocando em: " + (routed == null ? "desconhecido" : routed.getProductName()));
+                LogBook.line(L.t("Som de teste tocando em: ", "Test sound playing on: ") + (routed == null ? L.t("desconhecido", "unknown") : routed.getProductName()));
             }
             SystemClock.sleep(2000);
             track.stop();

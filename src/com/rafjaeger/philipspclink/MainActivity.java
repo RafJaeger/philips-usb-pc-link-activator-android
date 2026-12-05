@@ -34,7 +34,10 @@ import java.util.Locale;
 /** The app screen: same pages as the Windows app, for touch and TV remotes. */
 public class MainActivity extends Activity implements LogBook.Listener {
     private static final String ACTION_PERMISSION = "com.rafjaeger.philipspclink.USB_PERMISSION";
-    private static final String[] PAGES = {"Inicio", "Visor", "Som", "Ajustes", "Sobre"};
+    private static String[] pages() {
+        return L.english() ? new String[] {"Home", "Display", "Sound", "Settings", "About"}
+            : new String[] {"Inicio", "Visor", "Som", "Ajustes", "Sobre"};
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private AppSettings settings;
@@ -46,7 +49,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
     private TextView statusLine;
     private View statusLed;
     private FrameLayout content;
-    private final Button[] nav = new Button[PAGES.length];
+    private final Button[] nav = new Button[5];
     private int page;
     private boolean permissionAsked;
     // Home page live texts
@@ -67,6 +70,8 @@ public class MainActivity extends Activity implements LogBook.Listener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         LogBook.init(this);
+        L.init(this);
+        LogBook.resetTexts();
         settings = new AppSettings(this);
         look = new Ui(this, settings);
         host = new AndroidHost(this);
@@ -117,7 +122,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
-            LogBook.line("Radio conectado.");
+            LogBook.line(L.t("Radio conectado.", "Stereo connected."));
             permissionAsked = false;
             connect(true);
         }
@@ -140,14 +145,14 @@ public class MainActivity extends Activity implements LogBook.Listener {
     private void connect(boolean userAsked) {
         UsbDevice d = philips();
         if (d == null) {
-            LogBook.radioText = "Ligue o radio pelo cabo USB (OTG) e coloque em PC LINK.";
+            LogBook.radioText = LogBook.plugHint();
             LogBook.changed();
             return;
         }
         if (!usbManager.hasPermission(d)) {
             if (permissionAsked && !userAsked) return;
             permissionAsked = true;
-            LogBook.radioText = "Radio encontrado: aceite o acesso USB na tela.";
+            LogBook.radioText = L.t("Radio encontrado: aceite o acesso USB na tela.", "Stereo found: accept the USB access on the screen.");
             LogBook.changed();
             Intent intent = new Intent(ACTION_PERMISSION).setPackage(getPackageName());
             int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
@@ -161,11 +166,11 @@ public class MainActivity extends Activity implements LogBook.Listener {
         @Override
         public void onReceive(Context context, Intent intent) {
             boolean granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false);
-            LogBook.line(granted ? "Acesso USB permitido." : "Acesso USB negado.");
+            LogBook.line(granted ? L.t("Acesso USB permitido.", "USB access allowed.") : L.t("Acesso USB negado.", "USB access denied."));
             if (granted) {
                 connect(false);
             } else {
-                LogBook.radioText = "O acesso USB foi negado. Toque em Conectar para tentar de novo.";
+                LogBook.radioText = L.t("O acesso USB foi negado. Toque em Conectar para tentar de novo.", "USB access was denied. Press Connect to try again.");
                 LogBook.changed();
             }
         }
@@ -225,9 +230,10 @@ public class MainActivity extends Activity implements LogBook.Listener {
         body.setOrientation(wide() ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         LinearLayout navBox = new LinearLayout(this);
         navBox.setOrientation(wide() ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        for (int i = 0; i < PAGES.length; i++) {
+        String[] pageNames = pages();
+        for (int i = 0; i < pageNames.length; i++) {
             final int index = i;
-            Button b = look.button(PAGES[i], false, v -> showPage(index));
+            Button b = look.button(pageNames[i], false, v -> showPage(index));
             nav[i] = b;
             LinearLayout.LayoutParams lp = wide()
                 ? new LinearLayout.LayoutParams(look.dp(look.tv ? 210 : 170), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -308,65 +314,64 @@ public class MainActivity extends Activity implements LogBook.Listener {
     // ---------------------------------------------------------------- pages
 
     private void buildHome(LinearLayout p) {
-        p.addView(look.title("Inicio"));
-        radioStep = step(p, "1. Radio");
+        p.addView(look.title(L.t("Inicio", "Home")));
+        radioStep = step(p, L.t("1. Radio", "1. Stereo"));
         linkStep = step(p, "2. PC Link");
-        soundStep = step(p, "3. Som pelo radio");
-        musicStep = step(p, "4. Musica no visor");
+        soundStep = step(p, L.t("3. Som pelo radio", "3. Sound through the stereo"));
+        musicStep = step(p, L.t("4. Musica no visor", "4. Song on the display"));
         LinearLayout r = row(p, 10);
-        inRow(r, look.button("Conectar agora", true, v -> reconnect()));
-        inRow(r, look.button("Testar som", false, v -> new Thread(() -> {
+        inRow(r, look.button(L.t("Conectar agora", "Connect now"), true, v -> reconnect()));
+        inRow(r, look.button(L.t("Testar som", "Test sound"), false, v -> new Thread(() -> {
             host.checkOutput();
             host.playTestTone();
         }).start()));
         LinearLayout r2 = row(p, 0);
-        accessButton = look.button("Permitir mostrar a musica", false, v -> openMediaAccess());
+        accessButton = look.button(L.t("Permitir mostrar a musica", "Allow showing the song"), false, v -> openMediaAccess());
         inRow(r2, accessButton);
-        inRow(r2, look.button("Desligar PC Link", false, v -> PcLinkService.stop(this)));
-        p.addView(look.hint("Pode fechar o app: o PC Link continua funcionando enquanto o radio estiver ligado."
-            + " Os dois botoes de playlist do radio trocam o que o visor mostra."));
+        inRow(r2, look.button(L.t("Desligar PC Link", "Turn PC Link off"), false, v -> PcLinkService.stop(this)));
+        p.addView(look.hint(L.t("Pode fechar o app: o PC Link continua funcionando enquanto o radio estiver ligado. Os dois botoes de playlist do radio trocam o que o visor mostra.", "You can close the app: PC Link keeps working while the stereo is plugged in. The stereo's two playlist buttons change what the display shows.")));
     }
 
     private void buildDisplay(LinearLayout p) {
-        p.addView(look.title("Visor"));
-        add(p, look.toggle("Mostrar a musica e os modos no visor", settings.showTitle(), on -> settings.setShowTitle(on == 1)), 4);
+        p.addView(look.title(L.t("Visor", "Display")));
+        add(p, look.toggle(L.t("Mostrar a musica e os modos no visor", "Show the song and the modes on the display"), settings.showTitle(), on -> settings.setShowTitle(on == 1)), 4);
 
         LinearLayout modes = look.section();
-        modes.addView(look.label("O que o visor mostra", 16, look.text, true));
-        modes.addView(look.hint("Os dois botoes de playlist do radio tambem trocam o modo."));
-        modes.addView(look.choices(DisplayComposer.MODE_NAMES, DisplayComposer.modeIndex(settings.displayMode()), 2,
+        modes.addView(look.label(L.t("O que o visor mostra", "What the display shows"), 16, look.text, true));
+        modes.addView(look.hint(L.t("Os dois botoes de playlist do radio tambem trocam o modo.", "The stereo's two playlist buttons also change the mode.")));
+        modes.addView(look.choices(DisplayComposer.modeNames(), DisplayComposer.modeIndex(settings.displayMode()), 2,
             i -> settings.setDisplayMode(DisplayComposer.MODES[i])));
         add(p, modes, 10);
 
         LinearLayout effects = look.section();
-        effects.addView(look.label("Efeito da musica", 16, look.text, true));
+        effects.addView(look.label(L.t("Efeito da musica", "Song effect"), 16, look.text, true));
         int effect = 0;
         for (int i = 0; i < DisplayComposer.EFFECTS.length; i++) if (DisplayComposer.EFFECTS[i].equals(settings.effect())) effect = i;
-        effects.addView(look.choices(DisplayComposer.EFFECT_NAMES, effect, 3, i -> settings.setEffect(DisplayComposer.EFFECTS[i])));
+        effects.addView(look.choices(DisplayComposer.effectNames(), effect, 3, i -> settings.setEffect(DisplayComposer.EFFECTS[i])));
         add(p, effects, 10);
 
         LinearLayout text = look.section();
-        text.addView(look.label("Texto livre", 16, look.text, true));
-        text.addView(look.hint("Aparece no modo \"Texto livre\". Acentos sao trocados por letras simples."));
+        text.addView(look.label(L.t("Texto livre", "Free text"), 16, look.text, true));
+        text.addView(look.hint(L.t("Aparece no modo \"Texto livre\". Acentos sao trocados por letras simples.", "Shown in the \"Free text\" mode. Accented letters become plain letters.")));
         EditText field = new EditText(this);
         field.setText(settings.freeText());
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT);
         field.setTextColor(look.text);
         field.setHintTextColor(look.muted);
-        field.setHint("Ex.: BOA NOITE");
+        field.setHint(L.t("Ex.: BOA NOITE", "E.g. GOOD NIGHT"));
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, look.sp(17));
         text.addView(field);
         LinearLayout tr = row(text, 4);
-        inRow(tr, look.button("Salvar e mostrar", true, v -> {
+        inRow(tr, look.button(L.t("Salvar e mostrar", "Save and show"), true, v -> {
             settings.setFreeText(field.getText().toString());
             settings.setDisplayMode("text");
         }));
         add(p, text, 10);
 
         LinearLayout width = look.section();
-        width.addView(look.label("Tamanho do visor", 16, look.text, true));
-        width.addView(look.hint("FWM589 e a maioria dos modelos: 8 caracteres."));
+        width.addView(look.label(L.t("Tamanho do visor", "Display size"), 16, look.text, true));
+        width.addView(look.hint(L.t("FWM589 e a maioria dos modelos: 8 caracteres.", "FWM589 and most models: 8 characters.")));
         int[] sizes = {8, 12, 16};
         int sel = 0;
         for (int i = 0; i < sizes.length; i++) if (sizes[i] == settings.width()) sel = i;
@@ -377,24 +382,24 @@ public class MainActivity extends Activity implements LogBook.Listener {
         add(p, width, 10);
 
         LinearLayout notices = look.section();
-        notices.addView(look.label("Avisos e notificacoes", 16, look.text, true));
-        add(notices, look.toggle("Avisos no visor (VOL, MUDO, PLAY, PAUSA)", settings.notices(), on -> settings.setNotices(on == 1)), 4);
-        add(notices, look.toggle("Notificacoes do celular/TV no visor", settings.notifications(), on -> settings.setNotifications(on == 1)), 4);
-        add(notices, look.toggle("Mostrar tambem o texto das mensagens", settings.notificationBody(), on -> settings.setNotificationBody(on == 1)), 4);
-        notices.addView(look.hint("As notificacoes usam a mesma permissao de \"mostrar a musica\"."));
+        notices.addView(look.label(L.t("Avisos e notificacoes", "Notices and notifications"), 16, look.text, true));
+        add(notices, look.toggle(L.t("Avisos no visor (VOL, MUDO, PLAY, PAUSA)", "Notices on the display (VOL, MUTE, PLAY, PAUSE)"), settings.notices(), on -> settings.setNotices(on == 1)), 4);
+        add(notices, look.toggle(L.t("Notificacoes do celular/TV no visor", "Phone/TV notifications on the display"), settings.notifications(), on -> settings.setNotifications(on == 1)), 4);
+        add(notices, look.toggle(L.t("Mostrar tambem o texto das mensagens", "Also show the message text"), settings.notificationBody(), on -> settings.setNotificationBody(on == 1)), 4);
+        notices.addView(look.hint(L.t("As notificacoes usam a mesma permissao de \"mostrar a musica\".", "Notifications use the same permission as \"show the song\".")));
         add(p, notices, 10);
     }
 
     private void buildSound(LinearLayout p) {
-        p.addView(look.title("Som"));
-        add(p, look.toggle("Equalizador (estilo Sound Agent)", settings.eqEnabled(), on -> settings.setEqEnabled(on == 1)), 4);
+        p.addView(look.title(L.t("Som", "Sound")));
+        add(p, look.toggle(L.t("Equalizador (estilo Sound Agent)", "Equalizer (Sound Agent style)"), settings.eqEnabled(), on -> settings.setEqEnabled(on == 1)), 4);
         LinearLayout presets = look.section();
-        presets.addView(look.label("Predefinicoes", 16, look.text, true));
+        presets.addView(look.label(L.t("Predefinicoes", "Presets"), 16, look.text, true));
         int sel = -1;
         for (int i = 0; i < Equalizer10.PRESET_NAMES.length; i++) if (Equalizer10.PRESET_NAMES[i].equals(settings.eqPreset())) sel = i;
         SeekBar[] bands = new SeekBar[Equalizer10.BANDS_HZ.length];
         TextView[] values = new TextView[bands.length];
-        presets.addView(look.choices(Equalizer10.PRESET_NAMES, sel, look.tv ? 7 : 4, i -> {
+        presets.addView(look.choices(Equalizer10.presetLabels(), sel, look.tv ? 7 : 4, i -> {
             float[] g = Equalizer10.PRESETS[i].clone();
             settings.setEqPreset(Equalizer10.PRESET_NAMES[i]);
             settings.setEqGains(g);
@@ -403,9 +408,9 @@ public class MainActivity extends Activity implements LogBook.Listener {
         add(p, presets, 10);
 
         LinearLayout eq = look.section();
-        eq.addView(look.label("10 bandas (-12 a +12 dB)", 16, look.text, true));
-        eq.addView(look.hint(look.tv ? "Use as setas para cima/baixo para escolher a banda e esquerda/direita para ajustar."
-            : "Arraste cada barra."));
+        eq.addView(look.label(L.t("10 bandas (-12 a +12 dB)", "10 bands (-12 to +12 dB)"), 16, look.text, true));
+        eq.addView(look.hint(look.tv ? L.t("Use as setas para cima/baixo para escolher a banda e esquerda/direita para ajustar.", "Use up/down to choose a band and left/right to adjust it.")
+            : L.t("Arraste cada barra.", "Drag each bar.")));
         float[] gains = settings.eqGains();
         for (int i = 0; i < bands.length; i++) {
             final int band = i;
@@ -447,7 +452,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
         add(p, eq, 10);
 
         LinearLayout vb = look.section();
-        vb.addView(look.label("VBass (reforco de graves)", 16, look.text, true));
+        vb.addView(look.label(L.t("VBass (reforco de graves)", "VBass (bass boost)"), 16, look.text, true));
         SeekBar vbass = look.slider(100, settings.vbass());
         TextView vbValue = look.label(settings.vbass() + "%", 14, look.text, true);
         vbass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -468,8 +473,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
         vb.addView(vbass);
         vb.addView(vbValue);
         add(p, vb, 10);
-        p.addView(look.hint("O equalizador age no som do Android antes de ir para o radio. Algumas TV box nao permitem;"
-            + " nesse caso o registro (Ajustes > Registro) mostra o motivo."));
+        p.addView(look.hint(L.t("O equalizador age no som do Android antes de ir para o radio. Algumas TV box nao permitem; nesse caso o registro (Ajustes > Registro) mostra o motivo.", "The equalizer works on Android's sound before it reaches the stereo. Some TV boxes do not allow it; then the log (Settings > Log) shows why.")));
     }
 
     private static String db(float v) {
@@ -477,10 +481,21 @@ public class MainActivity extends Activity implements LogBook.Listener {
     }
 
     private void buildSettings(LinearLayout p) {
-        p.addView(look.title("Ajustes"));
+        p.addView(look.title(L.t("Ajustes", "Settings")));
+        LinearLayout language = look.section();
+        language.addView(look.label("Idioma / Language", 16, look.text, true));
+        int lang = 0;
+        for (int i = 0; i < L.CODES.length; i++) if (L.CODES[i].equals(settings.language())) lang = i;
+        language.addView(look.choices(L.names(), lang, 3, i -> {
+            settings.setLanguage(L.CODES[i]);
+            L.init(this);
+            LogBook.radioText = LogBook.radioConnected ? LogBook.radioText : LogBook.plugHint();
+            recreate();
+        }));
+        add(p, language, 4);
         LinearLayout family = look.section();
-        family.addView(look.label("Tipo de aparelho", 16, look.text, true));
-        family.addView(look.hint("FWM e FWC (inclusive FW-C577 0110): ativacao padrao. MCM: inicializacao do Sound Agent 2."));
+        family.addView(look.label(L.t("Tipo de aparelho", "Stereo type"), 16, look.text, true));
+        family.addView(look.hint(L.t("FWM e FWC (inclusive FW-C577 0110): ativacao padrao. MCM: inicializacao do Sound Agent 2.", "FWM and FWC (including FW-C577 0110): standard activation. MCM: Sound Agent 2 start-up.")));
         family.addView(look.choices(new String[] {"FWM / FWC", "MCM"}, "MCM".equals(settings.family()) ? 1 : 0, 2, i -> {
             settings.setFamily(i == 1 ? "MCM" : "FWM");
             if (PcLinkService.running) reconnect();
@@ -488,29 +503,29 @@ public class MainActivity extends Activity implements LogBook.Listener {
         add(p, family, 4);
 
         LinearLayout behavior = look.section();
-        behavior.addView(look.label("Funcionamento", 16, look.text, true));
-        add(behavior, look.toggle("Ativar o PC Link sozinho ao ligar o radio", settings.autoActivate(), on -> settings.setAutoActivate(on == 1)), 4);
-        add(behavior, look.toggle("Botoes do radio comandam o player", settings.buttonsEnabled(), on -> settings.setButtonsEnabled(on == 1)), 4);
+        behavior.addView(look.label(L.t("Funcionamento", "Behaviour"), 16, look.text, true));
+        add(behavior, look.toggle(L.t("Ativar o PC Link sozinho ao ligar o radio", "Activate PC Link when the stereo is plugged in"), settings.autoActivate(), on -> settings.setAutoActivate(on == 1)), 4);
+        add(behavior, look.toggle(L.t("Botoes do radio comandam o player", "Stereo buttons control the player"), settings.buttonsEnabled(), on -> settings.setButtonsEnabled(on == 1)), 4);
         LinearLayout br = row(behavior, 4);
-        inRow(br, look.button("Permitir mostrar a musica", false, v -> openMediaAccess()));
+        inRow(br, look.button(L.t("Permitir mostrar a musica", "Allow showing the song"), false, v -> openMediaAccess()));
         add(p, behavior, 10);
 
         LinearLayout colors = look.section();
-        colors.addView(look.label("Cor do visor", 16, look.text, true));
-        colors.addView(look.choices(AppSettings.LCD_COLOR_NAMES, settings.lcdColor(), look.tv ? 6 : 3, i -> {
+        colors.addView(look.label(L.t("Cor do visor", "Display colour"), 16, look.text, true));
+        colors.addView(look.choices(AppSettings.lcdColorNames(), settings.lcdColor(), look.tv ? 6 : 3, i -> {
             settings.setLcdColor(i);
             recreate();
         }));
-        colors.addView(look.label("Tema", 16, look.text, true));
-        colors.addView(look.choices(AppSettings.THEME_NAMES, settings.theme(), 2, i -> {
+        colors.addView(look.label(L.t("Tema", "Theme"), 16, look.text, true));
+        colors.addView(look.choices(AppSettings.themeNames(), settings.theme(), 2, i -> {
             settings.setTheme(i);
             recreate();
         }));
         add(p, colors, 10);
 
         LinearLayout log = look.section();
-        log.addView(look.label("Registro", 16, look.text, true));
-        log.addView(look.hint("Tudo o que o app fez. Arquivo: " + LogBook.path()));
+        log.addView(look.label(L.t("Registro", "Log"), 16, look.text, true));
+        log.addView(look.hint(L.t("Tudo o que o app fez. Arquivo: ", "Everything the app did. File: ") + LogBook.path()));
         logView = look.label("", 12, look.text, false);
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setFocusable(true);
@@ -519,24 +534,21 @@ public class MainActivity extends Activity implements LogBook.Listener {
     }
 
     private void buildAbout(LinearLayout p) {
-        p.addView(look.title("Sobre"));
+        p.addView(look.title(L.t("Sobre", "About")));
         LinearLayout box = look.section();
         String version = "";
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception ignored) {
         }
-        box.addView(look.label("Philips USB PC Link para Android " + version, 17, look.text, true));
-        box.addView(look.hint("Ativa o USB PC Link dos micro systems Philips (FWM, FWC e MCM) e mostra a musica no visor,"
-            + " como o app para Windows. Funciona em celular (cabo OTG), TV box e smart TV com USB."));
-        box.addView(look.label("Como usar", 16, look.text, true));
-        box.addView(look.hint("1. Ligue o radio na USB e coloque em PC LINK.\n2. Aceite o acesso USB.\n"
-            + "3. Toque \"Permitir mostrar a musica\" e ative o Philips PC Link.\n4. Toque musica em qualquer app."));
-        box.addView(look.label("Creditos", 16, look.text, true));
-        box.addView(look.hint("Rafael Jaeger (RafJaeger): ideia, testes e o app para Windows.\n"
-            + "geracerejo: suporte ao FW-C577 0471:0110.\nProjeto: github.com/RafJaeger/philips-usb-pc-link-activator-windows"));
+        box.addView(look.label(L.t("Philips USB PC Link para Android ", "Philips USB PC Link for Android ") + version, 17, look.text, true));
+        box.addView(look.hint(L.t("Ativa o USB PC Link dos micro systems Philips (FWM, FWC e MCM) e mostra a musica no visor, como o app para Windows. Funciona em celular (cabo OTG), TV box e smart TV com USB.", "Activates the USB PC Link of Philips micro systems (FWM, FWC and MCM) and shows the song on the display, like the Windows app. Works on phones (OTG cable), TV boxes and smart TVs with USB.")));
+        box.addView(look.label(L.t("Como usar", "How to use"), 16, look.text, true));
+        box.addView(look.hint(L.t("1. Ligue o radio na USB e coloque em PC LINK.\n2. Aceite o acesso USB.\n3. Toque \"Permitir mostrar a musica\" e ative o Philips PC Link.\n4. Toque musica em qualquer app.", "1. Plug the stereo in by USB and select PC LINK.\n2. Accept the USB access.\n3. Press \"Allow showing the song\" and enable Philips PC Link.\n4. Play music in any app.")));
+        box.addView(look.label(L.t("Creditos", "Credits"), 16, look.text, true));
+        box.addView(look.hint(L.t("Rafael Jaeger (RafJaeger): ideia, testes e o app para Windows.\ngeracerejo: suporte ao FW-C577 0471:0110.\nProjeto: github.com/RafJaeger/philips-usb-pc-link-activator-android", "Rafael Jaeger (RafJaeger): idea, testing and the Windows app.\ngeracerejo: FW-C577 0471:0110 support.\nProject: github.com/RafJaeger/philips-usb-pc-link-activator-android")));
         add(p, box, 4);
-        add(p, look.button("Abrir as configuracoes de som do Android", false, v -> {
+        add(p, look.button(L.t("Abrir as configuracoes de som do Android", "Open Android sound settings"), false, v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS));
             } catch (Exception ignored) {
@@ -548,8 +560,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
         try {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         } catch (Exception e) {
-            LogBook.line("Esta TV nao tem a tela de acesso a notificacoes. Pelo computador (adb): adb shell cmd notification "
-                + "allow_listener " + getPackageName() + "/" + MediaListener.class.getName());
+            LogBook.line(L.t("Esta TV nao tem a tela de acesso a notificacoes. Pelo computador (adb): ", "This TV has no notification access screen. From a computer (adb): ") + "adb shell cmd notification allow_listener " + getPackageName() + "/" + MediaListener.class.getName());
         }
     }
 
@@ -558,7 +569,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
     private void refresh() {
         if (lcd == null) return;
         boolean active = LogBook.pcLinkActive;
-        lcd.setText(active ? LogBook.display : (LogBook.radioConnected ? " ATIVANDO" : "  PHILIPS"));
+        lcd.setText(active ? LogBook.display : (LogBook.radioConnected ? L.t(" ATIVANDO", " STARTING") : "  PHILIPS"));
         lcd.setIndicator(0, LogBook.radioConnected);
         lcd.setIndicator(1, active);
         lcd.setIndicator(2, LogBook.playing);
@@ -568,15 +579,20 @@ public class MainActivity extends Activity implements LogBook.Listener {
         led.setShape(GradientDrawable.OVAL);
         led.setColor(active ? 0xFF3DDC84 : LogBook.radioConnected ? 0xFFFFB300 : 0xFF6B7280);
         statusLed.setBackground(led);
-        statusLine.setText(active ? "CONECTADO" : LogBook.radioConnected ? "PREPARANDO" : "DESCONECTADO");
+        statusLine.setText(active ? L.t("CONECTADO", "CONNECTED") : LogBook.radioConnected ? L.t("PREPARANDO", "STARTING") : L.t("DESCONECTADO", "DISCONNECTED"));
         boolean access = AndroidHost.hasMediaAccess(this);
         if (radioStep != null) {
             radioStep.setText((LogBook.radioConnected ? "✔  " : "•  ") + LogBook.radioText
                 + (LogBook.radioName.isEmpty() || !LogBook.radioConnected ? "" : "\n" + LogBook.radioName));
-            linkStep.setText(active ? "✔  Ativo. O visor mostra o que esta tocando." : "•  Aguardando o radio.");
+            linkStep.setText(active ? "✔  " + L.t("Ativo. O visor mostra o que esta tocando.", "Active. The display shows what is playing.")
+                : "•  " + L.t("Aguardando o radio.", "Waiting for the stereo."));
             soundStep.setText((LogBook.soundOutput ? "✔  " : "•  ") + LogBook.soundText);
-            musicStep.setText(access ? "✔  Permitido: musica e notificacoes aparecem no visor."
-                : "•  Falta permitir: toque em \"Permitir mostrar a musica\" e ative o Philips PC Link.");
+            musicStep.setText(access
+                ? "✔  " + L.t("Permitido: musica e notificacoes aparecem no visor.", "Allowed: songs and notifications appear on the display.")
+                : "•  " + L.t("Falta permitir: toque em \"Permitir mostrar a musica\" e ative o Philips PC Link. Se estiver"
+                    + " bloqueado: Configuracoes > Aplicativos > Philips PC Link > menu > Permitir configuracoes restritas.",
+                    "Not allowed yet: press \"Allow showing the song\" and enable Philips PC Link. If it is blocked:"
+                    + " Settings > Apps > Philips PC Link > menu > Allow restricted settings."));
             accessButton.setVisibility(access ? View.GONE : View.VISIBLE);
         }
         if (logView != null) {

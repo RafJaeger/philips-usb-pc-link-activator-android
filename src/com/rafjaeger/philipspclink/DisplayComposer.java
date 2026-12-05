@@ -22,11 +22,25 @@ import java.util.Locale;
  */
 final class DisplayComposer {
     static final String[] MODES = {"music", "clock", "system", "net", "text", "auto"};
-    static final String[] MODE_NAMES = {"Musica", "Relogio", "Aparelho (memoria/bateria)", "Internet (download/upload)",
-        "Texto livre", "Auto (alternar)"};
-    private static final String[] MODE_LABELS = {"MUSICA", "RELOGIO", "SISTEMA", "INTERNET", "TEXTO", "AUTO"};
     static final String[] EFFECTS = {"scroll", "bounce", "type"};
-    static final String[] EFFECT_NAMES = {"Rolar", "Quicar", "Digitar"};
+
+    static String[] modeNames() {
+        return L.english()
+            ? new String[] {"Music", "Clock", "Device (memory/battery)", "Internet (download/upload)", "Free text", "Auto (rotate)"}
+            : new String[] {"Musica", "Relogio", "Aparelho (memoria/bateria)", "Internet (download/upload)", "Texto livre",
+                "Auto (alternar)"};
+    }
+
+    /** Mode names shown on the stereo display when the mode changes. */
+    private static String[] modeLabels() {
+        return L.english()
+            ? new String[] {"MUSIC", "CLOCK", "SYSTEM", "INTERNET", "TEXT", "AUTO"}
+            : new String[] {"MUSICA", "RELOGIO", "SISTEMA", "INTERNET", "TEXTO", "AUTO"};
+    }
+
+    static String[] effectNames() {
+        return L.english() ? new String[] {"Scroll", "Bounce", "Type"} : new String[] {"Rolar", "Quicar", "Digitar"};
+    }
 
     static final int MAX_TEXT_CHARS = 16;  // a FWM589 freezes above 16 characters
     static final int SAFE_WIDTH = 8;       // every PC Link display shows at least 8
@@ -275,7 +289,7 @@ final class DisplayComposer {
             changed = !newMode.equals(mode);
             mode = newMode;
             contentKey = null;
-            if (announce) show(MODE_LABELS[modeIndex(newMode)], now, LABEL_S);
+            if (announce) show(modeLabels()[modeIndex(newMode)], now, LABEL_S);
             else noticeText = null;
         }
         ModeListener l = onModeChange;
@@ -342,7 +356,7 @@ final class DisplayComposer {
             lastStatus = media.status;
         }
         if (previous == null || previous.equals(media.status)) return;
-        if ("paused".equals(media.status)) notify("PAUSA", now, 1.6);
+        if ("paused".equals(media.status)) notify(L.t("PAUSA", "PAUSE"), now, 1.6);
         else if ("playing".equals(media.status) && ("paused".equals(previous) || "stopped".equals(previous))) {
             notify("PLAY", now, 1.2);
         }

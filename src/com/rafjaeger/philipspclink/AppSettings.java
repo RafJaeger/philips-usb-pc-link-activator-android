@@ -8,10 +8,18 @@ final class AppSettings {
     static final String FILE = "pclink";
 
     static final String[] LCD_COLORS = {"azul", "ambar", "verde", "branco", "vermelho", "roxo"};
-    static final String[] LCD_COLOR_NAMES = {"Azul (original)", "Ambar", "Verde", "Branco", "Vermelho", "Roxo"};
+    static String[] lcdColorNames() {
+        return L.english()
+            ? new String[] {"Blue (original)", "Amber", "Green", "White", "Red", "Purple"}
+            : new String[] {"Azul (original)", "Ambar", "Verde", "Branco", "Vermelho", "Roxo"};
+    }
     static final int[] LCD_GLOW = {0xFF7FD4FF, 0xFFFFB347, 0xFF7CFF8A, 0xFFF2F6FF, 0xFFFF6B6B, 0xFFC79BFF};
     static final String[] THEMES = {"aluminio", "grafite"};
-    static final String[] THEME_NAMES = {"Aluminio (claro)", "Grafite (escuro)"};
+    static String[] themeNames() {
+        return L.english()
+            ? new String[] {"Aluminium (light)", "Graphite (dark)"}
+            : new String[] {"Aluminio (claro)", "Grafite (escuro)"};
+    }
 
     private final SharedPreferences prefs;
 
@@ -38,6 +46,10 @@ final class AppSettings {
         else e.putString(key, String.valueOf(value));
         e.apply();
     }
+
+    // Language: auto (follows the device), pt or en
+    String language() { return s("language", "auto"); }
+    void setLanguage(String v) { put("language", v); }
 
     // Device
     String family() { return s("family", "FWM"); }

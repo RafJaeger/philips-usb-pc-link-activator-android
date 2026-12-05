@@ -100,9 +100,9 @@ final class PcLinkSession {
         if (failures >= 3) {
             failures = 0;
             pausedUntil = SystemClock.uptimeMillis() + 30000;
-            log.line("O radio nao confirmou respostas (" + e.getMessage() + "); pausado por 30 s.");
+            log.line(L.t("O radio nao confirmou respostas (", "The stereo did not confirm replies (") + e.getMessage() + L.t("); pausado por 30 s.", "); paused for 30 s."));
         } else {
-            log.line("Falha ao responder ao radio: " + e.getMessage());
+            log.line(L.t("Falha ao responder ao radio: ", "Failed to answer the stereo: ") + e.getMessage());
         }
     }
 
@@ -138,7 +138,7 @@ final class PcLinkSession {
         if (!media.artist.isEmpty()) line = line.isEmpty() ? DisplayComposer.displayText(media.artist, 80)
             : line + " - " + DisplayComposer.displayText(media.artist, 80);
         if (!line.equals(lastLine)) {
-            if (lastLine != null && !line.isEmpty()) log.line("Musica no visor: " + line);
+            if (lastLine != null && !line.isEmpty()) log.line(L.t("Musica no visor: ", "Song on the display: ") + line);
             lastLine = line;
         }
         String window = currentDisplay(media);
@@ -149,7 +149,7 @@ final class PcLinkSession {
         if (refresh || (changed && nowMs - lastEventAt >= MIN_EVENT_MS)) {
             lastWindow = window;
             lastEventAt = nowMs;
-            event(EVENT_CHANGES, 0x02, refresh ? "Visor atualizado." : null);
+            event(EVENT_CHANGES, 0x02, refresh ? L.t("Visor atualizado.", "Display updated.") : null);
         }
     }
 
@@ -180,7 +180,7 @@ final class PcLinkSession {
         unitActive = true;
         if (!seen[command]) {
             seen[command] = true;
-            log.line(String.format(Locale.US, "Radio pediu 0x%02X pela primeira vez.", command));
+            log.line(String.format(Locale.US, L.t("Radio pediu 0x%02X pela primeira vez.", "Stereo asked for 0x%02X for the first time."), command));
         }
         if (paused()) return null;
         try {
@@ -206,12 +206,12 @@ final class PcLinkSession {
         switch (command) {
             case 0x01: host.mediaKey("play"); return r("play", null);
             case 0x02: host.mediaKey("stop"); return r("stop", null);
-            case 0x03: host.mediaKey("next"); return r("proxima", null);
-            case 0x04: host.mediaKey("previous"); return r("anterior", null);
-            case 0x0A: host.mediaKey("pause"); return r("pausa", null);
-            case 0x12: host.mediaKey("fast_forward"); return r("avancar", null);
-            case 0x13: host.mediaKey("rewind"); return r("voltar", null);
-            case 0x05: host.toggleMute(); return r("mudo", null);
+            case 0x03: host.mediaKey("next"); return r(L.t("proxima", "next"), null);
+            case 0x04: host.mediaKey("previous"); return r(L.t("anterior", "previous"), null);
+            case 0x0A: host.mediaKey("pause"); return r(L.t("pausa", "pause"), null);
+            case 0x12: host.mediaKey("fast_forward"); return r(L.t("avancar", "fast forward"), null);
+            case 0x13: host.mediaKey("rewind"); return r(L.t("voltar", "rewind"), null);
+            case 0x05: host.toggleMute(); return r(L.t("mudo", "mute"), null);
             case 0x06: host.volumeStep(1); return r("volume +", null);
             case 0x07: host.volumeStep(-1); return r("volume -", null);
             case 0x08: {
@@ -219,7 +219,7 @@ final class PcLinkSession {
                 if (p == null || (p[1] & 0xFF) == 0x01) return r("", null);
                 int percent = Math.round((p[2] & 0xFF) * 100f / 255f);
                 host.setVolumePercent(percent);
-                return r("volume em " + percent + "%", null);
+                return r(L.t("volume em ", "volume at ") + percent + "%", null);
             }
             case 0x22: {
                 byte[] p = params(command, 2);
@@ -236,7 +236,7 @@ final class PcLinkSession {
             case 0x14: case 0x15: {
                 String mode = composer.stepMode(command == 0x14 ? 1 : -1, now());
                 refreshPending = true;
-                return r("visor no modo " + DisplayComposer.MODE_NAMES[DisplayComposer.modeIndex(mode)], null);
+                return r(L.t("visor no modo ", "display mode ") + DisplayComposer.modeNames()[DisplayComposer.modeIndex(mode)], null);
             }
             case 0x18: case 0x19: case 0x1A: case 0x1C: case 0x43: case 0x44: case 0x45: case 0x46:
                 return r("", new byte[] {0x02, (byte) command, (byte) FAIL});
@@ -289,7 +289,7 @@ final class PcLinkSession {
                 return r("", new byte[] {0x02, (byte) index, (byte) value});
             }
             default:
-                return r(String.format(Locale.US, "pedido 0x%02X sem resposta (igual ao original)", command), null);
+                return r(String.format(Locale.US, L.t("pedido 0x%02X sem resposta (igual ao original)", "request 0x%02X left unanswered (like the original)"), command), null);
         }
     }
 }

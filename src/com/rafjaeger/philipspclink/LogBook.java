@@ -24,15 +24,25 @@ final class LogBook {
     static volatile boolean radioConnected;
     static volatile boolean pcLinkActive;
     static volatile String radioName = "";
-    static volatile String radioText = "Ligue o radio pelo cabo USB (OTG) e coloque em PC LINK.";
+    static volatile String radioText = "";
     static volatile boolean soundOutput;
-    static volatile String soundText = "Saida de som: verificando...";
+    static volatile String soundText = "";
     static volatile String display = "        ";
     static volatile String nowPlaying = "";
     static volatile boolean playing;
     static volatile boolean needsMediaAccess;
 
     private LogBook() {
+    }
+
+    static String plugHint() {
+        return L.t("Ligue o radio pelo cabo USB (OTG) e coloque em PC LINK.", "Plug the stereo in by USB (OTG cable) and select PC LINK.");
+    }
+
+    /** Status texts in the current language (called after the language is set). */
+    static void resetTexts() {
+        if (!radioConnected) radioText = plugHint();
+        if (soundText.isEmpty()) soundText = L.t("Saida de som: verificando...", "Sound output: checking...");
     }
 
     static synchronized void init(Context context) {

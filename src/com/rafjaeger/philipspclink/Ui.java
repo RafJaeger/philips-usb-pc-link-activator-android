@@ -202,7 +202,7 @@ final class Ui {
     Button toggle(String name, boolean on, Choice action) {
         Button b = button("", false, null);
         b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        Runnable paint = () -> b.setText((b.isSelected() ? "◉  " : "○  ") + name + (b.isSelected() ? "  (ligado)" : "  (desligado)"));
+        Runnable paint = () -> b.setText((b.isSelected() ? "◉  " : "○  ") + name + (b.isSelected() ? L.t("  (ligado)", "  (on)") : L.t("  (desligado)", "  (off)")));
         b.setSelected(on);
         paint.run();
         b.setOnClickListener(v -> {

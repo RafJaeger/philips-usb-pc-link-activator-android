@@ -60,7 +60,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action)) {
                 UsbDevice d = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
                 if (d != null && Profiles.find(d.getVendorId(), d.getProductId()) != null) {
-                    LogBook.line("Radio desconectado.");
+                    LogBook.line(L.t("Radio desconectado.", "Stereo disconnected."));
                     stopSelf();
                 }
             } else if ("android.media.VOLUME_CHANGED_ACTION".equals(action)) {
@@ -74,6 +74,8 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
     @Override
     public void onCreate() {
         super.onCreate();
+        L.init(this);
+        LogBook.resetTexts();
         LogBook.init(this);
         settings = new AppSettings(this);
         host = new AndroidHost(this);
@@ -91,7 +93,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             String[] pages = settings.notificationBody() && !body.isEmpty()
                 ? new String[] {app, title, body} : new String[] {app, title};
             composer.notifyPages(pages, PcLinkSession.now());
-            LogBook.line("Notificacao no visor: " + app);
+            LogBook.line(L.t("Notificacao no visor: ", "Notification on the display: ") + app);
         };
         applyEqualizer();
     }
@@ -126,7 +128,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
         if (link != null) link.close();
         LogBook.radioConnected = false;
         LogBook.pcLinkActive = false;
-        LogBook.radioText = "Ligue o radio pelo cabo USB (OTG) e coloque em PC LINK.";
+        LogBook.radioText = LogBook.plugHint();
         LogBook.display = "        ";
         LogBook.changed();
         super.onDestroy();
@@ -148,8 +150,8 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
         }
         int piFlags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
         Notification n = builder
-            .setContentTitle("Radio Philips conectado")
-            .setContentText("PC Link ativo: musica no visor e botoes do radio")
+            .setContentTitle(L.t("Radio Philips conectado", "Philips stereo connected"))
+            .setContentText(L.t("PC Link ativo: musica no visor e botoes do radio", "PC Link on: song on the display and stereo buttons"))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), piFlags))
             .setOngoing(true)
@@ -158,7 +160,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
             else startForeground(NOTIFICATION_ID, n);
         } catch (Exception e) {
-            LogBook.line("Aviso: nao foi possivel ficar em segundo plano (" + e.getMessage() + ").");
+            LogBook.line(L.t("Aviso: nao foi possivel ficar em segundo plano (", "Warning: could not stay in the background (") + e.getMessage() + ").");
         }
     }
 
@@ -177,7 +179,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
         if (equalizer.apply(on, settings.eqGains(), settings.vbass())) {
             if (!on) equalizer.release();
         } else if (on) {
-            LogBook.line("Equalizador indisponivel neste aparelho: " + equalizer.error());
+            LogBook.line(L.t("Equalizador indisponivel neste aparelho: ", "Equalizer not available on this device: ") + equalizer.error());
         }
     }
 
@@ -196,7 +198,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
     private void showVolume() {
         int[] v = host.volumeState();
         if (v == null) return;
-        composer.notify(v[1] != 0 ? "MUDO" : String.format(Locale.US, "VOL %3d%%", v[0]), PcLinkSession.now(), 1.8);
+        composer.notify(v[1] != 0 ? L.t("MUDO", "MUTE") : String.format(Locale.US, "VOL %3d%%", v[0]), PcLinkSession.now(), 1.8);
     }
 
     // ----------------------------------------------------------------- work
@@ -214,14 +216,14 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
                 }
             }
             if (device == null || !usb.hasPermission(device)) {
-                LogBook.radioText = device == null ? "Radio Philips nao encontrado." : "Falta permitir o acesso USB ao radio.";
+                LogBook.radioText = device == null ? L.t("Radio Philips nao encontrado.", "Philips stereo not found.") : L.t("Falta permitir o acesso USB ao radio.", "USB access to the stereo is not allowed yet.");
                 LogBook.changed();
                 stopSelf();
                 return;
             }
             UsbDeviceConnection connection = usb.openDevice(device);
             if (connection == null) {
-                LogBook.radioText = "Nao foi possivel abrir a conexao USB com o radio.";
+                LogBook.radioText = L.t("Nao foi possivel abrir a conexao USB com o radio.", "Could not open the USB connection to the stereo.");
                 LogBook.changed();
                 stopSelf();
                 return;
@@ -229,7 +231,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             link = new UsbLink(device, connection, profile);
             LogBook.radioConnected = true;
             LogBook.radioName = profile.name + " (" + profile.label() + ")";
-            LogBook.line("Radio encontrado: " + link.describe());
+            LogBook.line(L.t("Radio encontrado: ", "Stereo found: ") + link.describe());
             host.checkOutput();
 
             UsbLink.Log log = LogBook::line;
@@ -255,7 +257,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             session.unitActive = true;
             session.refreshPending = true;
             LogBook.pcLinkActive = true;
-            LogBook.radioText = "Conectado e ativo (" + (mcm ? "MCM" : "FWM/FWC") + ").";
+            LogBook.radioText = L.t("Conectado e ativo (", "Connected and active (") + (mcm ? "MCM" : "FWM/FWC") + ").";
             LogBook.changed();
             SoundAgent soundAgent = mcm ? new SoundAgent() : null;
 
@@ -281,9 +283,9 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
                 SystemClock.sleep(100);
             }
         } catch (Exception e) {
-            LogBook.line("Falha no PC Link: " + e.getMessage());
+            LogBook.line(L.t("Falha no PC Link: ", "PC Link failure: ") + e.getMessage());
             LogBook.pcLinkActive = false;
-            LogBook.radioText = "Falha ao ativar o PC Link: " + e.getMessage();
+            LogBook.radioText = L.t("Falha ao ativar o PC Link: ", "Could not activate PC Link: ") + e.getMessage();
             LogBook.changed();
             stopSelf();
         }

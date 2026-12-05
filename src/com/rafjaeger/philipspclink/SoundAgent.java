@@ -47,7 +47,7 @@ final class SoundAgent {
             case 0x6A: packet = UsbLink.hex("02 6A 81"); break;
             case 0x61: {
                 boolean visible = mailbox[1] != 0;
-                detail = visible ? "abrir interface" : "fechar interface";
+                detail = visible ? L.t("abrir interface", "open panel") : L.t("fechar interface", "close panel");
                 if (visible != uiVisible) {
                     uiVisible = visible;
                     packet = b0State();
@@ -57,11 +57,11 @@ final class SoundAgent {
             case 0x62:
                 effectsEnabled = mailbox[1] != 0;
                 packet = b0State();
-                detail = "efeitos " + (effectsEnabled ? 1 : 0);
+                detail = L.t("efeitos ", "effects ") + (effectsEnabled ? 1 : 0);
                 break;
             case 0x63: {
                 int parameter = mailbox[1] & 0x0F;
-                detail = "ajuste de efeito";
+                detail = L.t("ajuste de efeito", "effect setting");
                 if (parameter <= 7 && (parameterMask & (1 << parameter)) != 0) {
                     packet = parameter < 5
                         ? new byte[] {0x03, (byte) 0xB1, (byte) parameter, mailbox[2]}
@@ -71,21 +71,21 @@ final class SoundAgent {
             }
             case 0x66: {
                 int band = Math.min(mailbox[1] & 0x0F, 9);
-                detail = "ajuste de equalizador";
+                detail = L.t("ajuste de equalizador", "equalizer setting");
                 if ((parameterMask & 0x80) != 0) packet = new byte[] {0x03, (byte) 0xB1, (byte) (band + 0x10), mailbox[2]};
                 break;
             }
             case 0x6F:
                 parameterMask = mailbox[1] & 0xFF;
-                detail = String.format("mascara 0x%02X", parameterMask);
+                detail = String.format(L.t("mascara 0x%02X", "mask 0x%02X"), parameterMask);
                 break;
             default:
-                detail = "reservado";
+                detail = L.t("reservado", "reserved");
         }
         if (command == 0x6B) usb.write(0xA535, new byte[] {0x01});
         if (packet == null) return String.format("Sound Agent 0x%02X %s", command, detail);
         int polls = usb.sendFrame(packet, true);
-        return String.format("Sound Agent 0x%02X respondido com %s (%d leitura(s)) %s",
+        return String.format(L.t("Sound Agent 0x%02X respondido com %s (%d leitura(s)) %s", "Sound Agent 0x%02X answered with %s (%d read(s)) %s"),
             command, UsbLink.toHex(packet, packet.length), polls, detail);
     }
 }

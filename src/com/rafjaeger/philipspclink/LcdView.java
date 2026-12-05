@@ -34,7 +34,7 @@ final class LcdView extends View {
         super(context);
         setLayerType(LAYER_TYPE_SOFTWARE, null); // the glow needs a blur mask
         label.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-        setContentDescription("Visor do radio");
+        setContentDescription(L.t("Visor do radio", "Stereo display"));
     }
 
     void setColor(int argb) {

@@ -22,7 +22,7 @@ Write-Host '1/6 recursos'
 Run "$bt\aapt2.exe" @('compile', '--dir', 'res', '-o', "$out\res.zip")
 Run "$bt\aapt2.exe" @('link', '-I', $jar, '--manifest', 'AndroidManifest.xml', '-o', "$out\base.apk",
     "$out\res.zip", '--java', "$out\gen", '--min-sdk-version', '21', '--target-sdk-version', '35',
-    '--version-code', '12', '--version-name', '1.0.2')
+    '--version-code', '13', '--version-name', '1.1')
 
 Write-Host '2/6 compilando Java'
 $sources = @(Get-ChildItem -Recurse -Filter *.java src, "$out\gen" | ForEach-Object { $_.FullName })

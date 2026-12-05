@@ -83,7 +83,7 @@ final class UsbLink {
             sent = connection.controlTransfer(0x40, 0x04, 0, address, length == 0 ? null : data, length, TIMEOUT_MS);
         }
         if (sent != length) {
-            throw new IOException(String.format("escrita incompleta em 0x%04X (%d de %d)", address, sent, length));
+            throw new IOException(String.format(L.t("escrita incompleta em 0x%04X (%d de %d)", "incomplete write at 0x%04X (%d of %d)"), address, sent, length));
         }
     }
 
@@ -94,7 +94,7 @@ final class UsbLink {
             got = connection.controlTransfer(0xC0, 0x05, 0, address, buffer, length, TIMEOUT_MS);
         }
         if (got != length) {
-            throw new IOException(String.format("leitura incompleta em 0x%04X (%d de %d)", address, got, length));
+            throw new IOException(String.format(L.t("leitura incompleta em 0x%04X (%d de %d)", "incomplete read at 0x%04X (%d of %d)"), address, got, length));
         }
         return buffer;
     }
@@ -119,7 +119,7 @@ final class UsbLink {
             write(SETUP_ADDRESSES[i], SETUP_DATA[i]);
             SystemClock.sleep(20);
         }
-        log.line("Canal de respostas instalado no chip (bloco do driver Philips original).");
+        log.line(L.t("Canal de respostas instalado no chip (bloco do driver Philips original).", "Reply channel installed on the chip (original Philips driver block)."));
     }
 
     void ensureMailbox(Log log) throws IOException {
@@ -129,8 +129,8 @@ final class UsbLink {
 
     /** One reply/notice frame; returns how many confirmation reads were needed. */
     int sendFrame(byte[] packet, boolean strictLength) throws IOException {
-        if (packet.length == 0 || packet.length > MAX_FRAME_BYTES) throw new IOException("quadro com tamanho invalido");
-        if (strictLength && (packet[0] & 0xFF) + 1 != packet.length) throw new IOException("quadro com tamanho invalido");
+        if (packet.length == 0 || packet.length > MAX_FRAME_BYTES) throw new IOException(L.t("quadro com tamanho invalido", "invalid frame size"));
+        if (strictLength && (packet[0] & 0xFF) + 1 != packet.length) throw new IOException(L.t("quadro com tamanho invalido", "invalid frame size"));
         return profile.legacyTransport() ? sendLegacy(packet) : sendMailbox(packet);
     }
 
@@ -145,7 +145,7 @@ final class UsbLink {
             polls++;
             if (state == 0) return polls;
             if (SystemClock.uptimeMillis() > deadline) {
-                throw new IOException(String.format("o radio nao confirmou o quadro (A544=0x%02X)", state));
+                throw new IOException(String.format(L.t("o radio nao confirmou o quadro (A544=0x%02X)", "the stereo did not confirm the frame (A544=0x%02X)"), state));
             }
             SystemClock.sleep(10);
         }
@@ -164,7 +164,7 @@ final class UsbLink {
             polls++;
             if (done >= (packet[0] & 0xFF) || done >= packet.length) return polls;
             if (SystemClock.uptimeMillis() > deadline) {
-                throw new IOException(String.format("o radio nao confirmou o quadro (A4F2=0x%02X)", done));
+                throw new IOException(String.format(L.t("o radio nao confirmou o quadro (A4F2=0x%02X)", "the stereo did not confirm the frame (A4F2=0x%02X)"), done));
             }
             SystemClock.sleep(10);
         }
@@ -188,14 +188,14 @@ final class UsbLink {
         write(0xA4EF, new byte[] {0x01});
         SystemClock.sleep(30);
         write(0xA4F0, new byte[] {(byte) 0xFF});
-        log.line("PC Link ativado (FWM/FWC).");
+        log.line(L.t("PC Link ativado (FWM/FWC).", "PC Link activated (FWM/FWC)."));
     }
 
     /** MCM: the Philips Sound Agent 2 start-up (0471:0111 only). */
     void activateMcm(Log log) throws IOException {
         if (profile.legacyTransport()) {
-            throw new IOException("o modo MCM (Sound Agent) e do chip 0471:0111; este aparelho e " + profile.label()
-                + ". Escolha FWM/FWC.");
+            throw new IOException(L.t("o modo MCM (Sound Agent) e do chip 0471:0111; este aparelho e ", "MCM mode (Sound Agent) is for the 0471:0111 chip; this unit is ") + profile.label()
+                + L.t(". Escolha FWM/FWC.", ". Choose FWM/FWC."));
         }
         installMailbox(log);
         int[] states = new int[2];
@@ -207,7 +207,7 @@ final class UsbLink {
         }
         int polls = sendFrame(new byte[] {0x02, (byte) 0xB0, 0x01}, true);
         write(0xA535, new byte[] {0x01});
-        log.line(String.format("PC Link ativado (MCM Sound Agent): A4C1=%02X/%02X, B0 confirmado em %d leitura(s).",
+        log.line(String.format(L.t("PC Link ativado (MCM Sound Agent): A4C1=%02X/%02X, B0 confirmado em %d leitura(s).", "PC Link activated (MCM Sound Agent): A4C1=%02X/%02X, B0 confirmed after %d read(s)."),
             states[0], states[1], polls));
     }
 
@@ -224,13 +224,13 @@ final class UsbLink {
             }
             if (reportEndpoint == null) continue;
             if (!connection.claimInterface(intf, true)) {
-                log.line("Nao foi possivel assumir a interface de controle " + profile.controlInterface + ".");
+                log.line(L.t("Nao foi possivel assumir a interface de controle ", "Could not take the control interface ") + profile.controlInterface + ".");
                 return false;
             }
             controlInterface = intf;
             return true;
         }
-        log.line("Interface de controle " + profile.controlInterface + " nao encontrada.");
+        log.line(L.t("Interface de controle ", "Control interface ") + profile.controlInterface + L.t(" nao encontrada.", " not found."));
         return false;
     }
 

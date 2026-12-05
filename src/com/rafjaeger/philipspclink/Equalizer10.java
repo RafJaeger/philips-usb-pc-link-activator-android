@@ -17,7 +17,12 @@ final class Equalizer10 {
     static final float MAX_DB = 12f;
     static final float VBASS_MAX_DB = 9f;
 
+    /** Saved preset keys (also the Portuguese names). */
     static final String[] PRESET_NAMES = {"Normal", "Rock", "Pop", "Jazz", "Classic", "Graves", "Vocal"};
+
+    static String[] presetLabels() {
+        return L.english() ? new String[] {"Normal", "Rock", "Pop", "Jazz", "Classic", "Bass", "Vocal"} : PRESET_NAMES;
+    }
     static final float[][] PRESETS = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {5, 4, 3, 1, -1, -1, 1, 3, 4, 5},
