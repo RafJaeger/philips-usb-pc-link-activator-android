@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Philips Audio Set 0471:0111 (FWM / FWC / MCM) -->
+    <usb-device vendor-id="1137" product-id="273" />
+    <!-- Philips UAC3553B 0471:0110 (FW-C577) -->
+    <usb-device vendor-id="1137" product-id="272" />
+</resources>

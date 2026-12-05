@@ -1,0 +1,22 @@
+# Build output
+build/
+*.apk
+*.aab
+*.idsig
+*.dex
+
+# Signing keys: never publish them (anyone could sign fake updates)
+*.keystore
+*.jks
+*.p12
+*.pem
+
+# Local tools and editors
+local.properties
+.gradle/
+.idea/
+.vscode/
+*.iml
+*.log
+Thumbs.db
+.DS_Store
