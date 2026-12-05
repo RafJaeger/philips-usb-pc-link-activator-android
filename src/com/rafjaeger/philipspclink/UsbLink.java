@@ -113,8 +113,15 @@ final class UsbLink {
         }
     }
 
+    /** Safe mode: the Philips block is never written and the A544 mailbox is not used. */
+    boolean safeMode;
+    /** Called right before the Philips block (code + hooks) goes into the chip. */
+    Runnable onRiskyWrite;
+
     void installMailbox(Log log) throws IOException {
         if (profile.legacyTransport()) return; // never write 0111 code into a 0110 chip
+        if (safeMode) throw new IOException(L.t("modo seguro: o bloco do driver Philips nao e gravado", "safe mode: the Philips driver block is not written"));
+        if (onRiskyWrite != null) onRiskyWrite.run();
         for (int i = 0; i < SETUP_DATA.length; i++) {
             write(SETUP_ADDRESSES[i], SETUP_DATA[i]);
             SystemClock.sleep(20);
@@ -131,6 +138,7 @@ final class UsbLink {
     int sendFrame(byte[] packet, boolean strictLength) throws IOException {
         if (packet.length == 0 || packet.length > MAX_FRAME_BYTES) throw new IOException(L.t("quadro com tamanho invalido", "invalid frame size"));
         if (strictLength && (packet[0] & 0xFF) + 1 != packet.length) throw new IOException(L.t("quadro com tamanho invalido", "invalid frame size"));
+        if (safeMode && !profile.legacyTransport()) throw new IOException(L.t("modo seguro: canal de respostas desligado", "safe mode: reply channel off"));
         return profile.legacyTransport() ? sendLegacy(packet) : sendMailbox(packet);
     }
 
@@ -197,7 +205,10 @@ final class UsbLink {
             throw new IOException(L.t("o modo MCM (Sound Agent) e do chip 0471:0111; este aparelho e ", "MCM mode (Sound Agent) is for the 0471:0111 chip; this unit is ") + profile.label()
                 + L.t(". Escolha FWM/FWC.", ". Choose FWM/FWC."));
         }
-        installMailbox(log);
+        // Rewriting the block while the chip's hooks already jump into it
+        // would change running code; the Philips filter wrote it once.
+        if (mailboxInstalled()) log.line(L.t("Bloco do driver Philips ja presente no chip; nao foi regravado.", "Philips driver block already in the chip; not written again."));
+        else installMailbox(log);
         int[] states = new int[2];
         for (int attempt = 0; attempt < 2; attempt++) {
             write(0xA4EF, new byte[] {0x01});

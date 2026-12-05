@@ -11,7 +11,8 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
-        if (!new AppSettings(context).autoActivate()) return;
+        AppSettings settings = new AppSettings(context);
+        if (!settings.autoActivate() || settings.restartPaused()) return;
         UsbManager usb = (UsbManager) context.getSystemService(Context.USB_SERVICE);
         if (usb == null) return;
         for (UsbDevice d : usb.getDeviceList().values()) {

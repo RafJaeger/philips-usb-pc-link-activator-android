@@ -43,6 +43,7 @@ final class AppSettings {
         SharedPreferences.Editor e = prefs.edit();
         if (value instanceof Boolean) e.putBoolean(key, (Boolean) value);
         else if (value instanceof Integer) e.putInt(key, (Integer) value);
+        else if (value instanceof Long) e.putLong(key, (Long) value);
         else e.putString(key, String.valueOf(value));
         e.apply();
     }
@@ -53,7 +54,23 @@ final class AppSettings {
 
     // Device
     String family() { return s("family", "FWM"); }
-    void setFamily(String v) { put("family", v); }
+    void setFamily(String v) {
+        if (!v.equals(family())) {
+            // A new stereo type starts again with the full activation.
+            setSafeMode(false);
+            setRestartPaused(false);
+        }
+        put("family", v);
+    }
+
+    // Restart guard: the stereo dropped off USB right after the Philips block
+    // was written, so its firmware does not take it (see PcLinkService).
+    boolean safeMode() { return b("safe_mode", false); }
+    void setSafeMode(boolean v) { put("safe_mode", v); }
+    boolean restartPaused() { return b("restart_paused", false); }
+    void setRestartPaused(boolean v) { put("restart_paused", v); }
+    long riskyWriteAt() { return prefs.getLong("risky_write_at", 0L); }
+    void setRiskyWriteAt(long v) { put("risky_write_at", v); }
     boolean autoActivate() { return b("auto_activate", true); }
     void setAutoActivate(boolean v) { put("auto_activate", v); }
     boolean buttonsEnabled() { return b("buttons", true); }

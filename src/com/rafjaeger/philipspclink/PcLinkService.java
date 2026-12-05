@@ -28,6 +28,8 @@ import java.util.Locale;
  */
 public class PcLinkService extends Service implements SharedPreferences.OnSharedPreferenceChangeListener {
     static final String ACTION_STOP = "com.rafjaeger.philipspclink.STOP";
+    /** A drop this soon after the Philips block was written is a restart. */
+    private static final long RESTART_WINDOW_MS = 12000;
     private static final String CHANNEL = "pclink";
     private static final int NOTIFICATION_ID = 1;
     static volatile boolean running;
@@ -61,6 +63,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
                 UsbDevice d = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
                 if (d != null && Profiles.find(d.getVendorId(), d.getProductId()) != null) {
                     LogBook.line(L.t("Radio desconectado.", "Stereo disconnected."));
+                    checkRestart();
                     stopSelf();
                 }
             } else if ("android.media.VOLUME_CHANGED_ACTION".equals(action)) {
@@ -236,7 +239,16 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
 
             UsbLink.Log log = LogBook::line;
             boolean mcm = "MCM".equals(settings.family());
-            if (mcm) {
+            boolean safe = settings.safeMode();
+            link.safeMode = safe;
+            link.onRiskyWrite = () -> settings.setRiskyWriteAt(System.currentTimeMillis());
+            if (safe) {
+                // Any restart right after even the simple activation counts.
+                settings.setRiskyWriteAt(System.currentTimeMillis());
+                LogBook.line(L.t("Modo seguro: so a ativacao simples, sem gravar codigo no chip (o radio reiniciou antes). Para sair, troque o tipo de aparelho.",
+                    "Safe mode: simple activation only, no code written to the chip (the stereo restarted before). To leave it, change the stereo type."));
+                link.activateFwm(log);
+            } else if (mcm) {
                 link.activateMcm(log);
             } else {
                 link.activateFwm(log);
@@ -259,7 +271,7 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             LogBook.pcLinkActive = true;
             LogBook.radioText = L.t("Conectado e ativo (", "Connected and active (") + (mcm ? "MCM" : "FWM/FWC") + ").";
             LogBook.changed();
-            SoundAgent soundAgent = mcm ? new SoundAgent() : null;
+            SoundAgent soundAgent = mcm && !safe ? new SoundAgent() : null;
 
             Thread reader = new Thread(() -> readLoop(session, soundAgent), "pclink-reader");
             reader.start();
@@ -288,6 +300,22 @@ public class PcLinkService extends Service implements SharedPreferences.OnShared
             LogBook.radioText = L.t("Falha ao ativar o PC Link: ", "Could not activate PC Link: ") + e.getMessage();
             LogBook.changed();
             stopSelf();
+        }
+    }
+
+    /** Stereo unplugged: right after the Philips block was written, it restarted. */
+    private void checkRestart() {
+        long at = settings.riskyWriteAt();
+        settings.setRiskyWriteAt(0L);
+        if (at <= 0 || System.currentTimeMillis() - at > RESTART_WINDOW_MS) return;
+        if (!settings.safeMode()) {
+            settings.setSafeMode(true);
+            LogBook.line(L.t("O radio reiniciou logo depois de receber o codigo do driver Philips. Para nao ficar reiniciando, o app passa a usar o modo seguro (so a ativacao simples).",
+                "The stereo restarted right after receiving the Philips driver code. So it does not keep restarting, the app now uses safe mode (simple activation only)."));
+        } else {
+            settings.setRestartPaused(true);
+            LogBook.line(L.t("O radio reiniciou de novo. A ativacao automatica foi pausada; toque em Conectar para tentar.",
+                "The stereo restarted again. Automatic activation is paused; press Connect to try."));
         }
     }
 

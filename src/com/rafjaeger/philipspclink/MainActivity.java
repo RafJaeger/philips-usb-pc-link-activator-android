@@ -143,6 +143,14 @@ public class MainActivity extends Activity implements LogBook.Listener {
     }
 
     private void connect(boolean userAsked) {
+        if (userAsked) {
+            settings.setRestartPaused(false);
+        } else if (settings.restartPaused()) {
+            LogBook.radioText = L.t("Ativacao automatica pausada: o radio reiniciou. Toque em Conectar para tentar.",
+                "Automatic activation paused: the stereo restarted. Press Connect to try.");
+            LogBook.changed();
+            return;
+        }
         UsbDevice d = philips();
         if (d == null) {
             LogBook.radioText = LogBook.plugHint();
