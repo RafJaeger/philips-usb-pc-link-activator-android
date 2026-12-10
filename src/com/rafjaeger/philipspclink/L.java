@@ -5,33 +5,51 @@ import android.content.Context;
 import java.util.Locale;
 
 /**
- * App language: Portuguese or English. "auto" follows the device: Portuguese
- * when the system is in Portuguese, English for every other language.
+ * App language: Portuguese, English or Spanish. "auto" follows the device:
+ * Portuguese or Spanish when the system is in one of them, English for every
+ * other language. Spanish texts live in Es, keyed by the Portuguese text.
  */
 final class L {
-    static final String[] CODES = {"auto", "pt", "en"};
-    private static volatile boolean english;
+    static final String[] CODES = {"auto", "pt", "en", "es"};
+    private static volatile String language = "pt";
 
     private L() {
     }
 
     static void init(Context context) {
         String choice = new AppSettings(context).language();
-        if ("pt".equals(choice)) english = false;
-        else if ("en".equals(choice)) english = true;
-        else english = !Locale.getDefault().getLanguage().equals("pt");
+        if ("pt".equals(choice) || "en".equals(choice) || "es".equals(choice)) {
+            language = choice;
+        } else {
+            String device = Locale.getDefault().getLanguage();
+            language = "pt".equals(device) || "es".equals(device) ? device : "en";
+        }
     }
 
     static boolean english() {
-        return english;
+        return "en".equals(language);
     }
 
-    /** The Portuguese or the English text, by the current language. */
+    static boolean spanish() {
+        return "es".equals(language);
+    }
+
+    /** The text in the current language. Spanish comes from Es (Portuguese if missing). */
     static String t(String pt, String en) {
-        return english ? en : pt;
+        if (english()) return en;
+        if (spanish()) {
+            String es = Es.TEXTS.get(pt);
+            return es != null ? es : pt;
+        }
+        return pt;
+    }
+
+    /** One of three lists, by the current language. */
+    static String[] pick(String[] pt, String[] en, String[] es) {
+        return english() ? en : spanish() ? es : pt;
     }
 
     static String[] names() {
-        return new String[] {t("Automatico (do aparelho)", "Automatic (device)"), "Portugues", "English"};
+        return new String[] {t("Automatico (do aparelho)", "Automatic (device)"), "Português", "English", "Español"};
     }
 }

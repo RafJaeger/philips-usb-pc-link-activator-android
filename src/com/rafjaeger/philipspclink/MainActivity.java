@@ -35,8 +35,9 @@ import java.util.Locale;
 public class MainActivity extends Activity implements LogBook.Listener {
     private static final String ACTION_PERMISSION = "com.rafjaeger.philipspclink.USB_PERMISSION";
     private static String[] pages() {
-        return L.english() ? new String[] {"Home", "Display", "Sound", "Settings", "About"}
-            : new String[] {"Inicio", "Visor", "Som", "Ajustes", "Sobre"};
+        return L.pick(new String[] {"Inicio", "Visor", "Som", "Ajustes", "Sobre"},
+            new String[] {"Home", "Display", "Sound", "Settings", "About"},
+            new String[] {"Inicio", "Pantalla", "Sonido", "Ajustes", "Acerca de"});
     }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -494,7 +495,7 @@ public class MainActivity extends Activity implements LogBook.Listener {
         language.addView(look.label("Idioma / Language", 16, look.text, true));
         int lang = 0;
         for (int i = 0; i < L.CODES.length; i++) if (L.CODES[i].equals(settings.language())) lang = i;
-        language.addView(look.choices(L.names(), lang, 3, i -> {
+        language.addView(look.choices(L.names(), lang, 2, i -> {
             settings.setLanguage(L.CODES[i]);
             L.init(this);
             LogBook.radioText = LogBook.radioConnected ? LogBook.radioText : LogBook.plugHint();

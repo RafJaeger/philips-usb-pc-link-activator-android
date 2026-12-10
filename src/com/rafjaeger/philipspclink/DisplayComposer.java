@@ -25,21 +25,23 @@ final class DisplayComposer {
     static final String[] EFFECTS = {"scroll", "bounce", "type"};
 
     static String[] modeNames() {
-        return L.english()
-            ? new String[] {"Music", "Clock", "Device (memory/battery)", "Internet (download/upload)", "Free text", "Auto (rotate)"}
-            : new String[] {"Musica", "Relogio", "Aparelho (memoria/bateria)", "Internet (download/upload)", "Texto livre",
-                "Auto (alternar)"};
+        return L.pick(new String[] {"Musica", "Relogio", "Aparelho (memoria/bateria)", "Internet (download/upload)",
+                "Texto livre", "Auto (alternar)"},
+            new String[] {"Music", "Clock", "Device (memory/battery)", "Internet (download/upload)", "Free text", "Auto (rotate)"},
+            new String[] {"Música", "Reloj", "Dispositivo (memoria/batería)", "Internet (bajada/subida)", "Texto libre",
+                "Auto (alternar)"});
     }
 
     /** Mode names shown on the stereo display when the mode changes. */
     private static String[] modeLabels() {
-        return L.english()
-            ? new String[] {"MUSIC", "CLOCK", "SYSTEM", "INTERNET", "TEXT", "AUTO"}
-            : new String[] {"MUSICA", "RELOGIO", "SISTEMA", "INTERNET", "TEXTO", "AUTO"};
+        return L.pick(new String[] {"MUSICA", "RELOGIO", "SISTEMA", "INTERNET", "TEXTO", "AUTO"},
+            new String[] {"MUSIC", "CLOCK", "SYSTEM", "INTERNET", "TEXT", "AUTO"},
+            new String[] {"MUSICA", "RELOJ", "SISTEMA", "INTERNET", "TEXTO", "AUTO"});
     }
 
     static String[] effectNames() {
-        return L.english() ? new String[] {"Scroll", "Bounce", "Type"} : new String[] {"Rolar", "Quicar", "Digitar"};
+        return L.pick(new String[] {"Rolar", "Quicar", "Digitar"}, new String[] {"Scroll", "Bounce", "Type"},
+            new String[] {"Desplazar", "Rebotar", "Escribir"});
     }
 
     static final int MAX_TEXT_CHARS = 16;  // a FWM589 freezes above 16 characters

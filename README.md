@@ -2,7 +2,7 @@
 
 **[English](#english) · [Português](#portugues)**
 
-Android version of the [Windows app](https://github.com/RafJaeger/philips-usb-pc-link-activator-windows). The app is in English and Portuguese: it follows the device language, and you can also choose it in *Settings*.
+Android version of the [Windows app](https://github.com/RafJaeger/philips-usb-pc-link-activator-windows). The app is in English, Portuguese and Spanish: it follows the device language, and you can also choose it in *Settings*.
 
 <a id="english"></a>
 ## English
@@ -27,7 +27,7 @@ Activates the **USB PC Link** of Philips micro systems (FWM, FWC and MCM). The s
   - dot-matrix display mirroring the stereo;
   - works by touch and with a **TV remote** (TV boxes and smart TVs);
   - display colour and theme (light/dark) can be changed;
-  - English and Portuguese.
+  - English, Portuguese and Spanish.
 
 ### Installing
 
@@ -76,7 +76,7 @@ Ativa o **USB PC Link** dos micro systems Philips (FWM, FWC e MCM): o rádio vir
   - visor de matriz de pontos espelhando o rádio;
   - funciona por toque e pelo **controle remoto** (TV box e smart TV);
   - cor do visor e tema (claro/escuro) personalizáveis;
-  - português e inglês.
+  - português, inglês e espanhol.
 
 ### Instalação
 
@@ -113,7 +113,7 @@ O script compila o Java, gera o `classes.dex`, empacota, alinha e assina o `Phil
 | `PcLinkService.java` | Background service: activates, answers, updates the display and forwards the buttons |
 | `AndroidHost.java` | Playing media, media keys, volume, memory, battery and network |
 | `Equalizer10.java` | 10-band equalizer (Android DynamicsProcessing / Equalizer) |
-| `L.java` | Language (English / Portuguese) |
+| `L.java`, `Es.java` | Language (English / Portuguese / Spanish) |
 | `MainActivity.java`, `Ui.java`, `LcdView.java` | User interface (touch and TV remote) |
 
 ## Credits / Créditos

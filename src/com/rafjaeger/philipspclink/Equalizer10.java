@@ -21,7 +21,8 @@ final class Equalizer10 {
     static final String[] PRESET_NAMES = {"Normal", "Rock", "Pop", "Jazz", "Classic", "Graves", "Vocal"};
 
     static String[] presetLabels() {
-        return L.english() ? new String[] {"Normal", "Rock", "Pop", "Jazz", "Classic", "Bass", "Vocal"} : PRESET_NAMES;
+        return L.pick(PRESET_NAMES, new String[] {"Normal", "Rock", "Pop", "Jazz", "Classical", "Bass", "Vocal"},
+            new String[] {"Normal", "Rock", "Pop", "Jazz", "Clásica", "Graves", "Vocal"});
     }
     static final float[][] PRESETS = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},

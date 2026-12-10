@@ -9,16 +9,16 @@ final class AppSettings {
 
     static final String[] LCD_COLORS = {"azul", "ambar", "verde", "branco", "vermelho", "roxo"};
     static String[] lcdColorNames() {
-        return L.english()
-            ? new String[] {"Blue (original)", "Amber", "Green", "White", "Red", "Purple"}
-            : new String[] {"Azul (original)", "Ambar", "Verde", "Branco", "Vermelho", "Roxo"};
+        return L.pick(new String[] {"Azul (original)", "Ambar", "Verde", "Branco", "Vermelho", "Roxo"},
+            new String[] {"Blue (original)", "Amber", "Green", "White", "Red", "Purple"},
+            new String[] {"Azul (original)", "Ámbar", "Verde", "Blanco", "Rojo", "Morado"});
     }
     static final int[] LCD_GLOW = {0xFF7FD4FF, 0xFFFFB347, 0xFF7CFF8A, 0xFFF2F6FF, 0xFFFF6B6B, 0xFFC79BFF};
     static final String[] THEMES = {"aluminio", "grafite"};
     static String[] themeNames() {
-        return L.english()
-            ? new String[] {"Aluminium (light)", "Graphite (dark)"}
-            : new String[] {"Aluminio (claro)", "Grafite (escuro)"};
+        return L.pick(new String[] {"Aluminio (claro)", "Grafite (escuro)"},
+            new String[] {"Aluminium (light)", "Graphite (dark)"},
+            new String[] {"Aluminio (claro)", "Grafito (oscuro)"});
     }
 
     private final SharedPreferences prefs;
