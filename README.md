@@ -124,4 +124,4 @@ O script compila o Java, gera o `classes.dex`, empacota, alinha e assina o `Phil
 
 ## License / Licença
 
-MIT. See [LICENSE](LICENSE).
+Uso gratuito, proibido vender. Non-commercial: free to use and modify, selling is not allowed. See [LICENSE](LICENSE).
